@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Widget</title>
+    <style>
+        /* This makes it look like part of Notion */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: transparent; /* Blends with Notion background */
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px; /* Fits Notion column width */
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 30px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        h1 { font-size: 1.4rem; margin-top: 0; color: #37352f; }
+        p { color: #666; font-size: 0.95rem; }
+
+        /* Professional Play Button */
+        .btn-primary {
+            background-color: #2e8555; /* Notion Green */
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 15px;
+        }
+        .btn-primary:hover { background-color: #267046; }
+
+        /* Options */
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: white;
+            border: 1px solid #d1d1d1;
+            border-radius: 5px;
+            text-align: left;
+            cursor: pointer;
+            color: #37352f;
+            transition: all 0.2s;
+        }
+        .option-btn:hover { background: #f7f6f3; }
+        
+        .correct { background: #edfbf3 !important; border-color: #2e8555 !important; color: #2e8555 !important; }
+        .wrong { background: #fce8e6 !important; border-color: #eb5757 !important; color: #eb5757 !important; }
+
+        /* Screens */
+        #quiz-screen, #result-screen { display: none; text-align: left; }
+        #result-screen { text-align: center; }
+        
+        .score-big { font-size: 3rem; font-weight: bold; color: #2e8555; margin: 10px 0; }
+        .explanation { background: #f7f6f3; padding: 10px; border-radius: 4px; font-size: 0.9rem; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="start-screen">
+        <h1>🚢 History Challenge</h1>
+        <p>10 Questions • Portuguese in India</p>
+        <button class="btn-primary" onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div class="app-container" id="quiz-screen">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #999; margin-bottom: 15px;">
+            <span>QUESTION <span id="q-number">1</span>/10</span>
+            <span>SCORE: <span id="score">0</span></span>
+        </div>
+        <h2 id="q-text" style="font-size: 1.1rem; margin-top: 0;">Loading...</h2>
+        <div id="options-area"></div>
+        <div id="feedback" class="explanation"></div>
+        <button id="next-btn" class="btn-primary" style="display:none; float: right; margin-top: 15px;" onclick="nextQuestion()">Next →</button>
+    </div>
+
+    <div class="app-container" id="result-screen">
+        <h1>Quiz Complete</h1>
+        <div class="score-big" id="final-score">0</div>
+        <p id="final-msg">Calculating...</p>
+        <button class="btn-primary" onclick="location.reload()">Replay</button>
+    </div>
+
+<script>
+    const data = [
+        { q: "Year Vasco da Gama arrived at Calicut?", options: ["1350", "1498", "1612"], a: 1, expl: "Correct! May 20, 1498." },
+        { q: "Who welcomed him?", options: ["Adil Shah", "Zamorin", "Albuquerque"], a: 1, expl: "Correct! The Zamorin of Calicut." },
+        { q: "First Portuguese Viceroy?", options: ["Albuquerque", "Almeida", "Vasco da Gama"], a: 1, expl: "Correct! Francisco de Almeida (1505)." },
+        { q: "Who captured Goa (Real Founder)?", options: ["Albuquerque", "Almeida", "Nuno da Cunha"], a: 0, expl: "Correct! Albuquerque (1510)." },
+        { q: "Blue Water Policy meant?", options: ["Land Empire", "Naval Supremacy", "Piracy"], a: 1, expl: "Correct! Domination of the sea." },
+        { q: "Base for piracy in Bengal?", options: ["Goa", "Hooghly", "Cochin"], a: 1, expl: "Correct! Hooghly." },
+        { q: "Order of Arrival?", options: ["Dutch-Port-Eng", "Port-Dutch-Eng", "Eng-Port-Dutch"], a: 1, expl: "Correct! Portuguese -> Dutch -> English." },
+        { q: "First Portuguese Fortress?", options: ["Goa", "Cochin", "Cannanore"], a: 1, expl: "Correct! Cochin (1503)." },
+        { q: "Who was NOT Portuguese?", options: ["Barbosa", "Peter Mundy", "Nuniz"], a: 1, expl: "Correct! Peter Mundy was British." },
+        { q: "Who lost Goa to Portuguese?", options: ["Zamorin", "Sultan of Bijapur"], a: 1, expl: "Correct! Adil Shah of Bijapur." }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-screen").style.display = "block";
+        loadQ();
+    }
+
+    function loadQ() {
+        const q = data[current];
+        document.getElementById("q-text").innerText = q.q;
+        document.getElementById("q-number").innerText = current + 1;
+        document.getElementById("score").innerText = score;
+        document.getElementById("feedback").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        
+        const area = document.getElementById("options-area");
+        area.innerHTML = "";
+        
+        q.options.forEach((opt, i) => {
+            const btn = document.createElement("div");
+            btn.className = "option-btn";
+            btn.innerText = opt;
+            btn.onclick = () => check(i, btn);
+            area.appendChild(btn);
+        });
+    }
+
+    function check(i, btn) {
+        const q = data[current];
+        const all = document.querySelectorAll(".option-btn");
+        all.forEach(b => b.style.pointerEvents = "none");
+
+        if(i === q.a) {
+            btn.classList.add("correct");
+            score++;
+        } else {
+            btn.classList.add("wrong");
+            all[q.a].classList.add("correct");
+        }
+        
+        document.getElementById("feedback").innerText = q.expl;
+        document.getElementById("feedback").style.display = "block";
+        
+        const next = document.getElementById("next-btn");
+        next.style.display = "inline-block";
+        if(current === data.length - 1) next.innerText = "Finish";
+    }
+
+    function nextQuestion() {
+        current++;
+        if(current < data.length) loadQ();
+        else showResult();
+    }
+
+    function showResult() {
+        document.getElementById("quiz-screen").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-score").innerText = score + "/10";
+        document.getElementById("final-msg").innerText = score > 7 ? "Excellent!" : "Good effort!";
+    }
+</script>
+</body>
+</html>
